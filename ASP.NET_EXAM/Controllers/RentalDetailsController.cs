@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using ASP.NET_EXAM.Data;
 using ASP.NET_EXAM.Models;
 using ASP.NET_EXAM.Models.ViewModels;
-
+ 
 namespace ASP.NET_EXAM.Controllers
 {
     public class RentalDetailsController : Controller
