@@ -1,0 +1,56 @@
+@model ASP.NET_EXAM.Models.ViewModels.RentalReportViewModel
+
+@{
+    ViewData["Title"] = "Rental Report";
+}
+
+<h3 class="mb-3"> Rental Report</h3>
+
+<form method="get" class="row g-2 mb-4">
+    <div class="col-auto">
+        <label class="form-label">Start date</label>
+        <input type="date" name="startDate" value="@(Model.StartDate?.ToString("yyyy-MM-dd") ?? "")" class="form-control" />
+    </div>
+    <div class="col-auto">
+        <label class="form-label">End date</label>
+        <input type="date" name="endDate" value="@(Model.EndDate?.ToString("yyyy-MM-dd") ?? "")" class="form-control" />
+    </div>
+    <div class="col-auto align-self-end">
+        <button type="submit" class="btn btn-primary">Generate</button>
+    </div>
+</form>
+
+@if (Model.Rows == null || !Model.Rows.Any())
+{
+    <div class="alert alert-secondary">No records found for the selected date range.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-bordered">
+            <thead class="table-light">
+            <tr>
+                <th style="width:5%">No</th>
+                <th>Book name</th>
+                <th style="width:12%">Rental date</th>
+                <th style="width:12%">Return date</th>
+                <th>Customer name</th>
+                <th style="width:8%">Quantity</th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var row in Model.Rows)
+            {
+                <tr>
+                    <td>@row.No</td>
+                    <td>@row.BookName</td>
+                    <td>@row.RentalDate.ToString("dd/MM/yyyy")</td>
+                    <td>@row.ReturnDate.ToString("dd/MM/yyyy")</td>
+                    <td>@row.CustomerName</td>
+                    <td>@row.Quantity</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using ASP.NET_EXAM.Data;
 using ASP.NET_EXAM.Models;
+using ASP.NET_EXAM.Models.ViewModels;
 
 namespace ASP.NET_EXAM.Controllers
 {
@@ -49,14 +50,14 @@ namespace ASP.NET_EXAM.Controllers
         // GET: RentalDetails/Create
         public IActionResult Create()
         {
-            ViewData["ComicBookId"] = new SelectList(_context.ComicBooks, "ComicBookID", "ComicBookID");
+            // show Title as text for the select list (use Title or another display property)
+            ViewData["ComicBookId"] = new SelectList(_context.ComicBooks, "ComicBookID", "Title");
+            // AppDbContext currently has property named Retails (typo). If you rename it to Rentals, update this.
             ViewData["RentalId"] = new SelectList(_context.Retails, "RentalID", "RentalID");
             return View();
         }
 
         // POST: RentalDetails/Create
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("RentalDetailId,RentalId,ComicBookId,Quantity,PricePerDay")] RentalDetails rentalDetails)
@@ -67,7 +68,7 @@ namespace ASP.NET_EXAM.Controllers
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
             }
-            ViewData["ComicBookId"] = new SelectList(_context.ComicBooks, "ComicBookID", "ComicBookID", rentalDetails.ComicBookId);
+            ViewData["ComicBookId"] = new SelectList(_context.ComicBooks, "ComicBookID", "Title", rentalDetails.ComicBookId);
             ViewData["RentalId"] = new SelectList(_context.Retails, "RentalID", "RentalID", rentalDetails.RentalId);
             return View(rentalDetails);
         }
@@ -85,14 +86,12 @@ namespace ASP.NET_EXAM.Controllers
             {
                 return NotFound();
             }
-            ViewData["ComicBookId"] = new SelectList(_context.ComicBooks, "ComicBookID", "ComicBookID", rentalDetails.ComicBookId);
+            ViewData["ComicBookId"] = new SelectList(_context.ComicBooks, "ComicBookID", "Title", rentalDetails.ComicBookId);
             ViewData["RentalId"] = new SelectList(_context.Retails, "RentalID", "RentalID", rentalDetails.RentalId);
             return View(rentalDetails);
         }
 
         // POST: RentalDetails/Edit/5
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, [Bind("RentalDetailId,RentalId,ComicBookId,Quantity,PricePerDay")] RentalDetails rentalDetails)
@@ -122,7 +121,7 @@ namespace ASP.NET_EXAM.Controllers
                 }
                 return RedirectToAction(nameof(Index));
             }
-            ViewData["ComicBookId"] = new SelectList(_context.ComicBooks, "ComicBookID", "ComicBookID", rentalDetails.ComicBookId);
+            ViewData["ComicBookId"] = new SelectList(_context.ComicBooks, "ComicBookID", "Title", rentalDetails.ComicBookId);
             ViewData["RentalId"] = new SelectList(_context.Retails, "RentalID", "RentalID", rentalDetails.RentalId);
             return View(rentalDetails);
         }
@@ -165,6 +164,51 @@ namespace ASP.NET_EXAM.Controllers
         private bool RentalDetailsExists(int id)
         {
             return _context.RentalDetails.Any(e => e.RentalDetailId == id);
+        }
+
+        // GET: /RentalDetails/Report
+        // Example: /RentalDetails/Report?startDate=2024-10-01&endDate=2024-10-20
+        public async Task<IActionResult> Report(DateTime? startDate, DateTime? endDate)
+        {
+            var vm = new RentalReportViewModel
+            {
+                StartDate = startDate,
+                EndDate = endDate
+            };
+
+            if (startDate.HasValue && endDate.HasValue)
+            {
+                var s = startDate.Value.Date;
+                var e = endDate.Value.Date;
+
+                var query = _context.RentalDetails
+                    .Include(rd => rd.Rental)
+                        .ThenInclude(r => r.Customer)
+                    .Include(rd => rd.ComicBook)
+                    // ensure Rental is not null and filter by RentalDate (date portion only)
+                    .Where(rd => rd.Rental != null &&
+                                 rd.Rental.RentalDate.Date >= s &&
+                                 rd.Rental.RentalDate.Date <= e)
+                    .OrderBy(rd => rd.Rental!.RentalDate)
+                    .ThenBy(rd => rd.RentalDetailId)
+                    .Select(rd => new RentalReportRow
+                    {
+                        BookName = rd.ComicBook != null ? rd.ComicBook.Title : string.Empty,
+                        RentalDate = rd.Rental!.RentalDate,
+                        ReturnDate = rd.Rental.ReturnDate,
+                        CustomerName = rd.Rental.Customer != null ? rd.Rental.Customer.FullName : string.Empty,
+                        Quantity = rd.Quantity
+                    });
+
+                var list = await query.ToListAsync();
+
+                for (int i = 0; i < list.Count; i++)
+                    list[i].No = i + 1;
+
+                vm.Rows = list;
+            }
+
+            return View(vm);
         }
     }
 }

@@ -10,7 +10,9 @@ public class RentalDetails
     public int RentalDetailId { get; set; }
     public int RentalId { get; set; }
     public int ComicBookId { get; set; }
+    [Range(1, int.MaxValue, ErrorMessage = "Quantity must be at least 1.")]
     public int Quantity { get; set; }
+    [Range(0, double.MaxValue, ErrorMessage = "Price per day must be a positive value.")]
     public decimal PricePerDay { get; set; }
     
     [ForeignKey("RentalId")]
